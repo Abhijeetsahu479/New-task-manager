@@ -16,7 +16,7 @@ function Login() {
     e.preventDefault();
 
     if (!email || !password) {
-      alert("Please fill all fields");
+      toast.error("Please fill all fields");
       return;
     }
 
@@ -35,25 +35,25 @@ function Login() {
         JSON.stringify(response.data.user)
       );
 
-       toast.success("Login Successful");
+      toast.success("Login Successful");
 
-      // Redirect
+      // Redirect to Dashboard
       navigate("/dashboard");
     } catch (error) {
-      console.log(error);
-      console.log(error.response);
+      console.log("Login Error:", error);
+      console.log("Response:", error.response);
 
-     toast.error(
-error.response?.data?.message ||
-"Login Failed"
-);  
+      toast.error(
+        error.response?.data?.message || "Login Failed"
+      );
     }
   };
 
   return (
     <div className="login-container">
-      <div className="login-card">
+      <div className="login-box">
         <h1>Task Manager</h1>
+
         <p>Welcome Back 👋</p>
 
         <form onSubmit={handleSubmit}>

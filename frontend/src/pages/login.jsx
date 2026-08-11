@@ -1,9 +1,9 @@
-import { toast } from "react-toastify";
+ import { toast } from "react-toastify";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import API from "../api/api";
-import "../styles/Login.css";
+import "../styles/login.css";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -50,13 +50,16 @@ function Login() {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
+    <div className="login-page">
+      <div className="login-container">
+
         <h1>Task Manager</h1>
 
         <p>Welcome Back 👋</p>
 
         <form onSubmit={handleSubmit}>
+
+          {/* Email */}
           <div className="input-group">
             <label>Email</label>
 
@@ -68,6 +71,7 @@ function Login() {
             />
           </div>
 
+          {/* Password */}
           <div className="input-group">
             <label>Password</label>
 
@@ -90,15 +94,20 @@ function Login() {
             </div>
           </div>
 
+          {/* Login Button */}
           <button type="submit">
             Login
           </button>
         </form>
 
+        {/* Register */}
         <p className="register-text">
-          Don't have an account?
-          <Link to="/register"> Register</Link>
+          Don't have an account?{" "}
+          <Link to="/register">
+            Register
+          </Link>
         </p>
+
       </div>
     </div>
   );

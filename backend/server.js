@@ -9,63 +9,36 @@ import taskRoutes from "./routes/taskRoutes.js";
 
 dotenv.config();
 
-const app = express();
-
 const PORT = process.env.PORT || 5000;
 
-// =======================
-// Security
-// =======================
+const app = express();
 
-const allowedOrigins = [
-  "http://localhost:5173",
-];
+app.use(helmet());
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: [
+      "http://localhost:5173",
+      "http://localhost:5174",
+    ],
     credentials: true,
   })
 );
 
-app.use(helmet());
-
-// =======================
-// Body Parser
-// =======================
-
 app.use(express.json({ limit: "10kb" }));
-
-// =======================
-// Routes
-// =======================
 
 app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
 
-// =======================
-// Health Check
-// =======================
-
 app.get("/", (req, res) => {
-  res.json({
-    message: "Task Manager API is running 🚀",
-  });
+  res.send("Task Manager API is Running 🚀");
 });
-
-// =======================
-// 404 Handler
-// =======================
 
 app.use((req, res) => {
   res.status(404).json({
     message: "Route not found",
   });
 });
-
-// =======================
-// Global Error Handler
-// =======================
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
@@ -74,10 +47,6 @@ app.use((err, req, res, next) => {
     message: err.message || "Internal Server Error",
   });
 });
-
-// =======================
-// Start Server
-// =======================
 
 const startServer = async () => {
   try {
@@ -92,4 +61,4 @@ const startServer = async () => {
   }
 };
 
-startServer();
+startServer(); 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import API from "../api/api";
-import "../styles/Register.css";
+import "../styles/register.css";
 
 function Register() {
   const [name, setName] = useState("");

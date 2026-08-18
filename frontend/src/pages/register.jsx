@@ -1,223 +1,602 @@
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
-import API from "../api/api";
-import "../styles/Register.css";
+import {
+  FaArrowRight,
+  FaCheck,
+  FaEye,
+  FaEyeSlash,
+  FaLock,
+  FaRegCheckCircle,
+  FaUser,
+} from "react-icons/fa";
+
+import API from "../services/api";
+import "../styles/register.css";
 
 function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
 
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] =
+    useState(false);
+
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
 
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+
+  // =========================
+  // PASSWORD STRENGTH
+  // =========================
+
+  const getPasswordStrength = () => {
+    if (!password) {
+      return {
+        label: "",
+        width: "0%",
+        level: "",
+      };
+    }
+
+    if (password.length < 6) {
+      return {
+        label: "Weak password",
+        width: "30%",
+        level: "weak",
+      };
+    }
+
+    if (
+      password.length >= 8 &&
+      /[A-Z]/.test(password) &&
+      /[0-9]/.test(password)
+    ) {
+      return {
+        label: "Strong password",
+        width: "100%",
+        level: "strong",
+      };
+    }
+
+    return {
+      label: "Good password",
+      width: "65%",
+      level: "good",
+    };
+  };
+
+  const passwordStrength =
+    getPasswordStrength();
+
+  // =========================
+  // SUBMIT
+  // =========================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     const newErrors = {};
 
-    // Name validation
     if (!name.trim()) {
-      newErrors.name = "Full Name is required";
+      newErrors.name = "Full name is required";
     }
 
-    // Email validation
     if (!email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "Enter a valid email";
+    } else if (
+      !/\S+@\S+\.\S+/.test(email)
+    ) {
+      newErrors.email =
+        "Enter a valid email address";
     }
 
-    // Password validation
     if (!password) {
-      newErrors.password = "Password is required";
+      newErrors.password =
+        "Password is required";
     } else if (password.length < 6) {
       newErrors.password =
-        "Password must be at least 6 characters";
+        "Password must contain at least 6 characters";
     }
 
-    // Confirm password validation
     if (!confirmPassword) {
       newErrors.confirmPassword =
-        "Confirm Password is required";
-    } else if (password !== confirmPassword) {
+        "Please confirm your password";
+    } else if (
+      password !== confirmPassword
+    ) {
       newErrors.confirmPassword =
         "Passwords do not match";
     }
 
     setErrors(newErrors);
 
-    // Stop if validation errors exist
-    if (Object.keys(newErrors).length !== 0) {
+    if (Object.keys(newErrors).length > 0) {
       return;
     }
 
     try {
-      const response = await API.post("/auth/register", {
-        name,
-        email,
-        password,
-      });
+      setLoading(true);
 
-      toast.success(
-        response.data?.message || "Registration Successful"
+      const response = await API.post(
+        "/auth/register",
+        {
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        }
       );
 
-      // Redirect to Login
+      toast.success(
+        response.data?.message ||
+          "Account created successfully"
+      );
+
       navigate("/");
     } catch (error) {
-      console.log("Registration Error:", error);
-      console.log("Response:", error.response);
+      console.error(
+        "Registration Error:",
+        error
+      );
 
       toast.error(
         error.response?.data?.message ||
-          "Registration Failed"
+          "Registration failed"
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="register-container">
-      <div className="register-box">
-        <h1>Task Manager</h1>
+    <div className="register2026">
 
-        <p>Create Your Account 🚀</p>
+      {/* =================================
+          LEFT BRAND SECTION
+      ================================= */}
 
-        <form onSubmit={handleSubmit}>
-          {/* Full Name */}
-          <div className="input-group">
-            <label>Full Name</label>
+      <section className="register2026-left">
 
-            <input
-              type="text"
-              placeholder="Enter your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+        <div className="register-brand">
 
-            {errors.name && (
-              <p className="error">
-                {errors.name}
-              </p>
-            )}
+          <div className="register-brand-logo">
+            T
           </div>
 
-          {/* Email */}
-          <div className="input-group">
-            <label>Email</label>
+          <span>Taskly</span>
 
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+        </div>
 
-            {errors.email && (
-              <p className="error">
-                {errors.email}
-              </p>
-            )}
+        <div className="register-left-content">
+
+          <div className="register-badge">
+            <span></span>
+            START YOUR PRODUCTIVITY JOURNEY
           </div>
 
-          {/* Password */}
-          <div className="input-group">
-            <label>Password</label>
+          <h1>
+            Build better habits.
+            <br />
+            <em>Get more done.</em>
+          </h1>
 
-            <div className="password-box">
-              <input
-                type={
-                  showPassword
-                    ? "text"
-                    : "password"
-                }
-                placeholder="Create password"
-                value={password}
-                onChange={(e) =>
-                  setPassword(e.target.value)
-                }
-              />
+          <p>
+            Create your personal workspace and
+            turn everyday tasks into meaningful
+            progress.
+          </p>
 
-              <span
-                className="eye-icon"
-                onClick={() =>
-                  setShowPassword(!showPassword)
-                }
-              >
-                {showPassword ? (
-                  <FaEyeSlash />
-                ) : (
-                  <FaEye />
-                )}
+          <div className="register-features">
+
+            <div className="register-feature">
+
+              <div>
+                <FaCheck />
+              </div>
+
+              <span>
+                Organize tasks in one place
               </span>
+
             </div>
 
-            {errors.password && (
-              <p className="error">
-                {errors.password}
-              </p>
-            )}
-          </div>
+            <div className="register-feature">
 
-          {/* Confirm Password */}
-          <div className="input-group">
-            <label>Confirm Password</label>
+              <div>
+                <FaCheck />
+              </div>
 
-            <div className="password-box">
-              <input
-                type={
-                  showConfirmPassword
-                    ? "text"
-                    : "password"
-                }
-                placeholder="Confirm password"
-                value={confirmPassword}
-                onChange={(e) =>
-                  setConfirmPassword(e.target.value)
-                }
-              />
-
-              <span
-                className="eye-icon"
-                onClick={() =>
-                  setShowConfirmPassword(
-                    !showConfirmPassword
-                  )
-                }
-              >
-                {showConfirmPassword ? (
-                  <FaEyeSlash />
-                ) : (
-                  <FaEye />
-                )}
+              <span>
+                Track your daily progress
               </span>
+
             </div>
 
-            {errors.confirmPassword && (
-              <p className="error">
-                {errors.confirmPassword}
-              </p>
-            )}
+            <div className="register-feature">
+
+              <div>
+                <FaCheck />
+              </div>
+
+              <span>
+                Secure JWT authentication
+              </span>
+
+            </div>
+
           </div>
 
-          <button type="submit">
-            Register
-          </button>
-        </form>
+        </div>
 
-        <p className="login-text">
-          Already have an account?
-          <Link to="/"> Login</Link>
+        <div className="register-tech">
+
+          <span>POWERED BY</span>
+
+          <div>
+            <b>React</b>
+            <b>Node.js</b>
+            <b>MongoDB</b>
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* =================================
+          REGISTER FORM
+      ================================= */}
+
+      <section className="register2026-right">
+
+        <div className="register-card">
+
+          <div className="register-card-header">
+
+            <div className="register-user-icon">
+              <FaUser />
+            </div>
+
+            <div>
+
+              <span>
+                GET STARTED
+              </span>
+
+              <h2>
+                Create your account
+              </h2>
+
+            </div>
+
+          </div>
+
+          <p className="register-description">
+            Join Taskly and start organizing
+            your work today.
+          </p>
+
+          <form onSubmit={handleSubmit}>
+
+            {/* NAME */}
+
+            <div className="register-field">
+
+              <label>
+                Full name
+              </label>
+
+              <div
+                className={`register-input ${
+                  errors.name
+                    ? "has-error"
+                    : ""
+                }`}
+              >
+
+                <FaUser />
+
+                <input
+                  type="text"
+                  placeholder="Abhijeet Sahu"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+
+                    if (errors.name) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        name: "",
+                      }));
+                    }
+                  }}
+                  autoComplete="name"
+                />
+
+              </div>
+
+              {errors.name && (
+                <small className="register-error">
+                  {errors.name}
+                </small>
+              )}
+
+            </div>
+
+            {/* EMAIL */}
+
+            <div className="register-field">
+
+              <label>
+                Email address
+              </label>
+
+              <div
+                className={`register-input ${
+                  errors.email
+                    ? "has-error"
+                    : ""
+                }`}
+              >
+
+                <span className="email-symbol">
+                  @
+                </span>
+
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+
+                    if (errors.email) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        email: "",
+                      }));
+                    }
+                  }}
+                  autoComplete="email"
+                />
+
+              </div>
+
+              {errors.email && (
+                <small className="register-error">
+                  {errors.email}
+                </small>
+              )}
+
+            </div>
+
+            {/* PASSWORD */}
+
+            <div className="register-field">
+
+              <div className="register-label-row">
+
+                <label>
+                  Password
+                </label>
+
+                {passwordStrength.label && (
+                  <span
+                    className={`password-label ${passwordStrength.level}`}
+                  >
+                    {passwordStrength.label}
+                  </span>
+                )}
+
+              </div>
+
+              <div
+                className={`register-input ${
+                  errors.password
+                    ? "has-error"
+                    : ""
+                }`}
+              >
+
+                <FaLock />
+
+                <input
+                  type={
+                    showPassword
+                      ? "text"
+                      : "password"
+                  }
+                  placeholder="Create a password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+
+                    if (errors.password) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        password: "",
+                      }));
+                    }
+                  }}
+                  autoComplete="new-password"
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPassword(
+                      (prev) => !prev
+                    )
+                  }
+                >
+                  {showPassword ? (
+                    <FaEyeSlash />
+                  ) : (
+                    <FaEye />
+                  )}
+                </button>
+
+              </div>
+
+              {password && (
+                <div className="strength-bar">
+
+                  <div
+                    className={`strength-fill ${passwordStrength.level}`}
+                    style={{
+                      width:
+                        passwordStrength.width,
+                    }}
+                  />
+
+                </div>
+              )}
+
+              {errors.password && (
+                <small className="register-error">
+                  {errors.password}
+                </small>
+              )}
+
+            </div>
+
+            {/* CONFIRM PASSWORD */}
+
+            <div className="register-field">
+
+              <label>
+                Confirm password
+              </label>
+
+              <div
+                className={`register-input ${
+                  errors.confirmPassword
+                    ? "has-error"
+                    : ""
+                } ${
+                  confirmPassword &&
+                  password === confirmPassword
+                    ? "is-valid"
+                    : ""
+                }`}
+              >
+
+                <FaLock />
+
+                <input
+                  type={
+                    showConfirmPassword
+                      ? "text"
+                      : "password"
+                  }
+                  placeholder="Confirm your password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(
+                      e.target.value
+                    );
+
+                    if (
+                      errors.confirmPassword
+                    ) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        confirmPassword: "",
+                      }));
+                    }
+                  }}
+                  autoComplete="new-password"
+                />
+
+                {confirmPassword &&
+                  password ===
+                    confirmPassword && (
+                    <FaCheck className="valid-icon" />
+                  )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowConfirmPassword(
+                      (prev) => !prev
+                    )
+                  }
+                >
+                  {showConfirmPassword ? (
+                    <FaEyeSlash />
+                  ) : (
+                    <FaEye />
+                  )}
+                </button>
+
+              </div>
+
+              {errors.confirmPassword && (
+                <small className="register-error">
+                  {errors.confirmPassword}
+                </small>
+              )}
+
+            </div>
+
+            {/* BUTTON */}
+
+            <button
+              className="register-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? (
+                "Creating account..."
+              ) : (
+                <>
+                  Create account
+                  <FaArrowRight />
+                </>
+              )}
+            </button>
+
+          </form>
+
+          {/* LOGIN */}
+
+          <div className="already-account">
+            <span>
+              Already have an account?
+            </span>
+
+            <Link to="/">
+              Sign in
+            </Link>
+          </div>
+
+          {/* SECURITY */}
+
+          <div className="register-security">
+
+            <FaRegCheckCircle />
+
+            <span>
+              Your account is protected with
+              secure authentication.
+            </span>
+
+          </div>
+
+        </div>
+
+        <p className="register-copyright">
+          © 2026 Taskly · Personal productivity
+          workspace
         </p>
-      </div>
+
+      </section>
+
     </div>
   );
 }

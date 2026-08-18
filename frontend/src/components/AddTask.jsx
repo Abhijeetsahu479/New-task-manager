@@ -1,23 +1,29 @@
 import { toast } from "react-toastify";
 import { useState, useEffect } from "react";
-import API from "../api/api";
+import {
+  FaCalendarAlt,
+  FaAlignLeft,
+  FaHeading,
+  FaArrowRight,
+} from "react-icons/fa";
+
+import API from "../services/api";
 import "../styles/AddTask.css";
 
 function AddTask({
-  addTask,
   editTask,
   updateTask,
   fetchTasks,
 }) {
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [description, setDescription] =
+    useState("");
   const [dueDate, setDueDate] = useState("");
 
-  // Fill form when Edit button is clicked
   useEffect(() => {
     if (editTask) {
-      setTitle(editTask.title);
-      setDescription(editTask.description);
+      setTitle(editTask.title || "");
+      setDescription(editTask.description || "");
       setDueDate(editTask.dueDate || "");
     } else {
       setTitle("");
@@ -29,93 +35,178 @@ function AddTask({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!title || !description || !dueDate) {
-      alert("Please fill all fields");
+    if (
+      !title.trim() ||
+      !description.trim() ||
+      !dueDate
+    ) {
+      toast.error("Please fill all fields");
       return;
     }
 
     try {
-      // Update Task
       if (editTask) {
-        updateTask({
+
+        await updateTask({
           ...editTask,
-          title,
-          description,
+          title: title.trim(),
+          description: description.trim(),
           dueDate,
         });
 
-       toast.success("Task Updated Successfully");  
       } else {
-        // Add Task
-        const token = localStorage.getItem("token");
+
+        const token =
+          localStorage.getItem("token");
 
         await API.post(
           "/tasks",
           {
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
             dueDate,
           },
           {
             headers: {
-              Authorization: `Bearer ${token}`,
+              Authorization:
+                `Bearer ${token}`,
             },
           }
         );
 
         await fetchTasks();
 
-        toast.success("Task Added Successfully"); 
+        toast.success(
+          "Task created successfully"
+        );
       }
 
-      // Reset Form
       setTitle("");
       setDescription("");
       setDueDate("");
 
     } catch (error) {
-      console.error(error);
 
-     toast.error(
-  error.response?.data?.message ||
-  "Task Not Added"
-);  
+      console.error(
+        "Task Error:",
+        error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+          "Task operation failed"
+      );
     }
   };
 
   return (
-    <div className="task-form">
-      <h2>
-        {editTask ? "Update Task" : "Add New Task"}
-      </h2>
+    <div className="modern-task-form">
 
       <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="Task Title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
 
-        <textarea
-          placeholder="Task Description"
-          rows="4"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+        <div className="form-grid">
 
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-        />
+          {/* TITLE */}
 
-        <button type="submit">
-          {editTask ? "Update Task" : "Add Task"}
-        </button>
+          <div className="modern-field full">
+
+            <label>
+              Task title
+            </label>
+
+            <div className="modern-field-input">
+
+              <FaHeading />
+
+              <input
+                type="text"
+                placeholder="e.g. Complete project presentation"
+                value={title}
+                onChange={(e) =>
+                  setTitle(e.target.value)
+                }
+              />
+
+            </div>
+
+          </div>
+
+          {/* DESCRIPTION */}
+
+          <div className="modern-field description-field">
+
+            <label>
+              Description
+            </label>
+
+            <div className="modern-textarea">
+
+              <FaAlignLeft />
+
+              <textarea
+                placeholder="Add some details about this task..."
+                rows="4"
+                value={description}
+                onChange={(e) =>
+                  setDescription(e.target.value)
+                }
+              />
+
+            </div>
+
+          </div>
+
+          {/* DATE */}
+
+          <div className="modern-field date-field">
+
+            <label>
+              Due date
+            </label>
+
+            <div className="modern-field-input">
+
+              <FaCalendarAlt />
+
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) =>
+                  setDueDate(e.target.value)
+                }
+              />
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div className="form-footer">
+
+          <span>
+            {editTask
+              ? "Editing an existing task"
+              : "Keep your next action clear and specific."}
+          </span>
+
+          <button
+            type="submit"
+            className="create-task-btn"
+          >
+            {editTask
+              ? "Save changes"
+              : "Create task"}
+
+            <FaArrowRight />
+          </button>
+
+        </div>
+
       </form>
+
     </div>
   );
 }
 
-export default AddTask;
+export default AddTask; 

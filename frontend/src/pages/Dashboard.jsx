@@ -1,25 +1,36 @@
-import { useState, useEffect } from "react";
-import API from "../api/api";
+ import { useEffect, useState } from "react";
+import {
+  FaCheckCircle,
+  FaClock,
+  FaListUl,
+  FaPlus,
+  FaTasks,
+  FaSignOutAlt,
+  FaUserCircle,
+} from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+
+import API from "../services/api";
 import TaskList from "../components/TaskList";
 import AddTask from "../components/AddTask";
-import Navbar from "../components/Navbar";
+
 import "../styles/Dashboard.css";
 
 function Dashboard() {
-  const user = JSON.parse(localStorage.getItem("user"));
+  const navigate = useNavigate();
 
-  // Tasks State
   const [tasks, setTasks] = useState([]);
-
-  // Search State
-  const [search, setSearch] = useState("");
-
-  const [filter, setFilter] = useState("All");
-
-  // Edit State
   const [editTask, setEditTask] = useState(null);
 
-  // Fetch Tasks
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user")) || {};
+    } catch {
+      return {};
+    }
+  });
+
   const fetchTasks = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -30,9 +41,19 @@ function Dashboard() {
         },
       });
 
-      setTasks(response.data);
+      setTasks(
+        response.data?.tasks ||
+          response.data ||
+          []
+      );
     } catch (error) {
-      console.log(error);
+      console.error("Fetch Tasks Error:", error);
+
+      if (error.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/");
+      }
     }
   };
 
@@ -40,189 +61,471 @@ function Dashboard() {
     fetchTasks();
   }, []);
 
-  // Add Task
-  const addTask = (task) => {
-    setTasks([...tasks, task]);
+  // =========================
+  // UPDATE TASK
+  // =========================
+
+  const updateTask = async (updatedTask) => {
+    try {
+      const token = localStorage.getItem("token");
+
+      await API.put(
+        `/tasks/${updatedTask._id}`,
+        {
+          title: updatedTask.title,
+          description: updatedTask.description,
+          dueDate: updatedTask.dueDate,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setEditTask(null);
+      await fetchTasks();
+
+      toast.success("Task updated successfully");
+    } catch (error) {
+      console.error("Update Task Error:", error);
+
+      toast.error(
+        error.response?.data?.message ||
+          "Task update failed"
+      );
+    }
   };
 
-   // Delete Task
-const deleteTask = async (id) => {
-  try {
-    const token = localStorage.getItem("token");
+  // =========================
+  // DELETE TASK
+  // =========================
 
-    await API.delete(`/tasks/${id}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    // UI se task remove
-    setTasks((prevTasks) =>
-      prevTasks.filter((task) => task._id !== id)
+  const deleteTask = async (id) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this task?"
     );
 
-    alert("Task Deleted Successfully ✅");
-  } catch (error) {
-    console.error(error);
+    if (!confirmDelete) return;
 
-    alert(
-      error.response?.data?.message ||
-        "Task Delete Failed"
-    );
-  }
-};
+    try {
+      const token = localStorage.getItem("token");
 
- // Toggle Status
-const toggleStatus = async (id) => {
-  try {
-    const token = localStorage.getItem("token");
-
-    const task = tasks.find(
-      (task) => task._id === id
-    );
-
-    if (!task) return;
-
-    const newStatus =
-      task.status === "Pending"
-        ? "Completed"
-        : "Pending";
-
-    const response = await API.put(
-      `/tasks/${id}`,
-      {
-        status: newStatus,
-      },
-      {
+      await API.delete(`/tasks/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      }
-    );
+      });
 
-    // Backend se updated task lekar UI update
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task._id === id
-          ? response.data
-          : task
-      )
-    );
+      await fetchTasks();
 
-  } catch (error) {
-    console.error(error);
+      toast.success("Task deleted successfully");
+    } catch (error) {
+      console.error("Delete Task Error:", error);
 
-    alert(
-      error.response?.data?.message ||
-        "Status Update Failed"
-    );
-  }
-};  
+      toast.error(
+        error.response?.data?.message ||
+          "Task deletion failed"
+      );
+    }
+  };
 
-// Update Task
-const updateTask = async (updatedTask) => {
-  try {
-    const token = localStorage.getItem("token");
+  // =========================
+  // TOGGLE TASK STATUS
+  // =========================
 
-    const response = await API.put(
-      `/tasks/${updatedTask._id}`,
-      {
-        title: updatedTask.title,
-        description: updatedTask.description,
-        dueDate: updatedTask.dueDate,
-        status: updatedTask.status,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
+  const toggleStatus = async (id) => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const selectedTask = tasks.find(
+        (task) => task._id === id
+      );
+
+      if (!selectedTask) return;
+
+      const newStatus =
+        selectedTask.status === "Completed"
+          ? "Pending"
+          : "Completed";
+
+      await API.put(
+        `/tasks/${id}`,
+        {
+          status: newStatus,
         },
-      }
-    );
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task._id === updatedTask._id
-          ? response.data
-          : task
-      )
-    );
+      await fetchTasks();
 
-    setEditTask(null);
+      toast.success(
+        newStatus === "Completed"
+          ? "Task completed 🎉"
+          : "Task moved to pending"
+      );
+    } catch (error) {
+      console.error(
+        "Toggle Status Error:",
+        error
+      );
 
-    alert("Task Updated Successfully ✅");
-  } catch (error) {
-    console.error(error);
+      toast.error(
+        error.response?.data?.message ||
+          "Unable to update task"
+      );
+    }
+  };
 
-    alert(
-      error.response?.data?.message ||
-        "Task Update Failed"
-    );
-  }
-};  
+  // =========================
+  // LOGOUT
+  // =========================
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    toast.success("Logged out successfully");
+
+    navigate("/");
+  };
+
+  // =========================
+  // STATISTICS
+  // =========================
+
+  const completedTasks = tasks.filter(
+    (task) =>
+      task.status === "Completed" ||
+      task.completed === true
+  ).length;
+
+  const pendingTasks =
+    tasks.length - completedTasks;
+
+  const progress =
+    tasks.length === 0
+      ? 0
+      : Math.round(
+          (completedTasks / tasks.length) * 100
+        );
+
+  const userName =
+    user?.name || "Abhijeet";
 
   return (
-    <>
-      <Navbar />
+    <div className="dashboard2026">
 
-      <div className="dashboard">
-        <h1>Dashboard</h1>
+      {/* =========================
+          SIDEBAR
+      ========================= */}
 
-        <h2>Welcome, {user?.name} 👋</h2>
+      <aside className="dashboard-sidebar">
 
-        <p>Email: {user?.email}</p>
+        <div className="sidebar-brand">
+          <div className="sidebar-logo">
+            T
+          </div>
 
-        {/* Add / Update Task */}
-        <AddTask
-          addTask={addTask}
-          editTask={editTask}
-          updateTask={updateTask}
-          fetchTasks={fetchTasks}
-        />
-
-        {/* Search */}
-        <div className="search-box">
-          <input
-            type="text"
-            placeholder="🔍 Search Tasks..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div>
+            <strong>Taskly</strong>
+            <span>WORKSPACE</span>
+          </div>
         </div>
 
-       <div className="filter-buttons">
-          <button onClick={() => setFilter("All")}>
-           All
-      </button>
+        <div className="sidebar-menu">
 
-       <button onClick={() => setFilter("Pending")}>
-           Pending
-        </button>
+          <p className="menu-label">
+            WORKSPACE
+          </p>
 
-       <button onClick={() => setFilter("Completed")}>
-           Completed
-        </button>
-        </div> 
+          <div className="menu-item active">
+            <FaTasks />
+            <span>Overview</span>
+          </div>
 
-        {/* Task List */}
-      <TaskList
-  tasks={tasks
-    .filter((task) =>
-      task.title
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    )
-    .filter((task) =>
-      filter === "All"
-        ? true
-        : task.status === filter
-    )
-  }
-  deleteTask={deleteTask}
-  setEditTask={setEditTask}
-  toggleStatus={toggleStatus}
-/>   
-      </div>
-    </>
+          <div className="menu-item">
+            <FaListUl />
+            <span>My Tasks</span>
+
+            <b>{tasks.length}</b>
+          </div>
+
+          <div className="menu-item">
+            <FaCheckCircle />
+            <span>Completed</span>
+
+            <b>{completedTasks}</b>
+          </div>
+
+        </div>
+
+        <div className="sidebar-bottom">
+
+          <div className="sidebar-user">
+            <div className="user-avatar">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+
+            <div>
+              <strong>{userName}</strong>
+
+              <span>
+                {user?.email || "Personal account"}
+              </span>
+            </div>
+          </div>
+
+          <button
+            className="sidebar-logout"
+            onClick={handleLogout}
+          >
+            <FaSignOutAlt />
+            Logout
+          </button>
+
+        </div>
+
+      </aside>
+
+      {/* =========================
+          MAIN AREA
+      ========================= */}
+
+      <main className="dashboard-content">
+
+        {/* TOP BAR */}
+
+        <header className="dashboard-topbar">
+
+          <div>
+            <span className="topbar-label">
+              PERSONAL WORKSPACE
+            </span>
+
+            <h2>Overview</h2>
+          </div>
+
+          <div className="topbar-user">
+            <FaUserCircle />
+
+            <div>
+              <strong>{userName}</strong>
+              <span>Online</span>
+            </div>
+          </div>
+
+        </header>
+
+        {/* =========================
+            WELCOME HERO
+        ========================= */}
+
+        <section className="welcome-section">
+
+          <div>
+
+            <div className="welcome-status">
+              <span></span>
+              YOUR PRODUCTIVITY HUB
+            </div>
+
+            <h1>
+              Good morning,{" "}
+              <strong>{userName}</strong> 👋
+            </h1>
+
+            <p>
+              Here's your productivity overview.
+              Stay focused and keep moving forward.
+            </p>
+
+          </div>
+
+          <div className="progress-card">
+
+            <div className="progress-info">
+
+              <span>Daily progress</span>
+
+              <strong>
+                {progress}%
+              </strong>
+
+            </div>
+
+            <div className="progress-bar">
+              <div
+                style={{
+                  width: `${progress}%`,
+                }}
+              />
+            </div>
+
+            <small>
+              {completedTasks} of {tasks.length}{" "}
+              tasks completed
+            </small>
+
+          </div>
+
+        </section>
+
+        {/* =========================
+            STAT CARDS
+        ========================= */}
+
+        <section className="stats-grid">
+
+          <div className="premium-stat">
+
+            <div className="stat-top">
+              <span>Total tasks</span>
+
+              <div className="stat-icon purple">
+                <FaListUl />
+              </div>
+            </div>
+
+            <strong>{tasks.length}</strong>
+
+            <small>
+              All your tasks
+            </small>
+
+          </div>
+
+          <div className="premium-stat">
+
+            <div className="stat-top">
+              <span>Completed</span>
+
+              <div className="stat-icon green">
+                <FaCheckCircle />
+              </div>
+            </div>
+
+            <strong>{completedTasks}</strong>
+
+            <small>
+              Successfully finished
+            </small>
+
+          </div>
+
+          <div className="premium-stat">
+
+            <div className="stat-top">
+              <span>Pending</span>
+
+              <div className="stat-icon orange">
+                <FaClock />
+              </div>
+            </div>
+
+            <strong>{pendingTasks}</strong>
+
+            <small>
+              Need your attention
+            </small>
+
+          </div>
+
+        </section>
+
+        {/* =========================
+            ADD TASK
+        ========================= */}
+
+        <section className="workspace-card">
+
+          <div className="workspace-header">
+
+            <div>
+
+              <span className="section-kicker">
+                CREATE
+              </span>
+
+              <h2>
+                {editTask
+                  ? "Update your task"
+                  : "Create a new task"}
+              </h2>
+
+              <p>
+                Turn your next goal into an
+                actionable task.
+              </p>
+
+            </div>
+
+            <div className="header-action-icon">
+              <FaPlus />
+            </div>
+
+          </div>
+
+          <AddTask
+            editTask={editTask}
+            updateTask={updateTask}
+            fetchTasks={fetchTasks}
+          />
+
+        </section>
+
+        {/* =========================
+            TASK LIST
+        ========================= */}
+
+        <section className="workspace-card task-workspace">
+
+          <div className="workspace-header">
+
+            <div>
+
+              <span className="section-kicker">
+                WORK MANAGEMENT
+              </span>
+
+              <h2>
+                Your tasks
+              </h2>
+
+              <p>
+                Stay on top of everything that
+                needs to get done.
+              </p>
+
+            </div>
+
+            <div className="task-total">
+              {tasks.length}
+              <span>
+                {tasks.length === 1
+                  ? "task"
+                  : "tasks"}
+              </span>
+            </div>
+
+          </div>
+
+          <TaskList
+            tasks={tasks}
+            deleteTask={deleteTask}
+            setEditTask={setEditTask}
+            toggleStatus={toggleStatus}
+          />
+
+        </section>
+
+      </main>
+
+    </div>
   );
 }
 

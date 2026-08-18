@@ -1,3 +1,11 @@
+ import {
+  FaCalendarAlt,
+  FaCheck,
+  FaEdit,
+  FaTrash,
+  FaUndo,
+} from "react-icons/fa";
+
 import "../styles/TaskList.css";
 
 function TaskList({
@@ -5,67 +13,156 @@ function TaskList({
   deleteTask,
   setEditTask,
   toggleStatus,
-}) { 
+}) {
   return (
-    <div className="task-list">
-      <h2>Your Tasks</h2>
+    <div className="modern-task-list">
 
       {tasks.length === 0 ? (
-        <p>No Tasks Available</p>
-      ) : (
-        tasks.map((task) => (
-          <div className="task-card" key={task._id}>
-            <h3>{task.title}</h3>
 
-            <p>{task.description}</p>
+        <div className="empty-task-state">
 
-          <p className="due-date">
-              📅 Due:{" "}
-            {task.dueDate
-              ? new Date(task.dueDate).toLocaleDateString("en-GB")
-                : "No Due Date"}
-            </p>   
-
-            <span
-              className={
-                task.status === "Completed"
-                  ? "completed"
-                  : "pending"
-              }
-            >
-              {task.status}
-            </span>
-
-            <div className="task-buttons">
-              <button
-                className="edit-btn"
-                onClick={() => setEditTask(task)}
-              >
-                Edit
-              </button>
-
-            <button
-               className="delete-btn"
-               onClick={() => deleteTask(task._id)}
-           >
-                  Delete
-             </button>
-
-             <button
-                  className="complete-btn"
-                 onClick={() => toggleStatus(task._id)}
-            >
-                      {task.status === "Pending"
-                     ? "Complete"
-                     : "Undo"}
-               
-            </button>  
-            </div>
+          <div className="empty-task-icon">
+            ✓
           </div>
-        ))
+
+          <h3>No tasks yet</h3>
+
+          <p>
+            Create your first task above and
+            start getting things done.
+          </p>
+
+        </div>
+
+      ) : (
+
+        <div className="task-items">
+
+          {tasks.map((task) => {
+
+            const completed =
+              task.status === "Completed" ||
+              task.completed === true;
+
+            return (
+              <article
+                className={`modern-task-card ${
+                  completed
+                    ? "is-completed"
+                    : ""
+                }`}
+                key={task._id}
+              >
+
+                <div className="task-check">
+
+                  {completed ? (
+                    <FaCheck />
+                  ) : (
+                    <span></span>
+                  )}
+
+                </div>
+
+                <div className="task-main">
+
+                  <div className="task-title-row">
+
+                    <h3>
+                      {task.title}
+                    </h3>
+
+                    <span
+                      className={`task-status ${
+                        completed
+                          ? "status-completed"
+                          : "status-pending"
+                      }`}
+                    >
+                      {completed
+                        ? "Completed"
+                        : "Pending"}
+                    </span>
+
+                  </div>
+
+                  <p className="task-description">
+                    {task.description}
+                  </p>
+
+                  <div className="task-meta">
+
+                    <span>
+                      <FaCalendarAlt />
+
+                      {task.dueDate
+                        ? new Date(
+                            task.dueDate
+                          ).toLocaleDateString(
+                            "en-GB"
+                          )
+                        : "No due date"}
+                    </span>
+
+                  </div>
+
+                </div>
+
+                <div className="task-actions">
+
+                  <button
+                    className="task-action edit"
+                    onClick={() =>
+                      setEditTask(task)
+                    }
+                    title="Edit task"
+                  >
+                    <FaEdit />
+                  </button>
+
+                  <button
+                    className="task-action delete"
+                    onClick={() =>
+                      deleteTask(task._id)
+                    }
+                    title="Delete task"
+                  >
+                    <FaTrash />
+                  </button>
+
+                  <button
+                    className={`task-action ${
+                      completed
+                        ? "undo"
+                        : "complete"
+                    }`}
+                    onClick={() =>
+                      toggleStatus(task._id)
+                    }
+                    title={
+                      completed
+                        ? "Undo task"
+                        : "Complete task"
+                    }
+                  >
+                    {completed ? (
+                      <FaUndo />
+                    ) : (
+                      <FaCheck />
+                    )}
+                  </button>
+
+                </div>
+
+              </article>
+            );
+          })}
+
+        </div>
       )}
+
     </div>
   );
 }
 
-export default TaskList;  
+export default TaskList;

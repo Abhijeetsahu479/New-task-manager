@@ -1,24 +1,18 @@
- import { Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 
 import Login from "./pages/login";
 import Register from "./pages/register";
-import Dashboard from "./pages/Dashboard";
+import Dashboard from "./pages/dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
     <Routes>
       {/* Login */}
-      <Route
-        path="/"
-        element={<Login />}
-      />
+      <Route path="/" element={<Login />} />
 
       {/* Register */}
-      <Route
-        path="/register"
-        element={<Register />}
-      />
+      <Route path="/register" element={<Register />} />
 
       {/* Protected Dashboard */}
       <Route
